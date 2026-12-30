@@ -66,6 +66,9 @@ nav.d svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;
 .blok{background:var(--karta);border-radius:var(--r) var(--r) 4px 4px;padding:16px 14px 12px;margin:16px 0 0;border-bottom:6px solid var(--linia)}
 .pietro{display:grid;grid-template-columns:1fr;gap:5px;margin-top:11px}
 .pietro b{font-size:.84em}
+.pietro+.pietro{border-top:1px solid var(--linia);padding-top:13px;margin-top:13px}
+.rzad{margin-top:5px}.rt{display:block;font-size:.84em;color:var(--cichy);margin-bottom:1px}
+.ntyt{display:block;color:var(--tekst);font-size:.9em;padding:7px 0 9px 4px;text-underline-offset:3px}
 .okna{display:flex;flex-wrap:wrap;gap:3px 6px}
 .okno{display:grid;place-items:center;width:32px;height:40px;text-decoration:none}
 .okno i{display:block;width:24px;height:30px;border-radius:3px;background:var(--ciemne);position:relative}
@@ -158,6 +161,24 @@ label.p{display:block;font-weight:600;margin:14px 0 6px}
 <script type="text/plain" id="tresc">
 === PLAN
 K1 E2 M1 K2 K12 E1 W4 K3 D1 K13 M2 E3 W1 K4 K14 D2 M3 E4 K15 W5 K5 E5 D3 K16 W6 K6 E6 M4 K17 D4 W2 K7 E7 K18 M5 E8 D5 K19 W3 K8 M6 E9 K20 W7 D6 K9 E10 M7 K21 W8 K10 D7 E11 W9 M8 K22 E12 D8 K11 W10 M9 W11 E13 D9 W12 M10 D10
+
+=== RZĘDY
+klienci | Rozmowa i potrzeby | K1 K2 K3 K4 K9
+klienci | Wątpliwości i decyzja | K5 K6 K7 K8 K10 K11
+klienci | Kredyty i raty | K12 K13 K14 K15
+klienci | Długi i odmowa | K16 K17
+klienci | Zasady i przepisy | K18 K19 K20 K21 K22
+przelozeni | Rozpoznać sztuczki | M1 M2 M4 M6 M8 M9
+przelozeni | Obronić się | M3 M5 M7 M10
+przelozeni | Rozmowy z szefem | W1 W2 W3 W7 W8 W9
+przelozeni | Presja i granice | W4 W5 W6
+przelozeni | Mobbing i pomoc | W10 W11 W12
+emocje | Twoje emocje | E1 E8 E9 E10 E11
+emocje | Emocje klienta | E2 E3 E4 E12 E13
+emocje | Trudne wiadomości | E5 E6 E7
+dlasiebie | Nauka i pamięć | D1 D2 D3 D4
+dlasiebie | Skupienie i nawyki | D5 D6 D7 D8
+dlasiebie | Ludzie i angielski | D9 D10
 
 # Dział: klienci i sprzedaż
 === K1 | klienci | ✍️ | Rozmowa od początku do podpisu
@@ -2355,12 +2376,12 @@ WYJAŚNIENIE: Porozumienie stron potrzebuje Twojej zgody, więc możesz się zas
 </script>
 <script>
 "use strict";
-const WERSJA="1.2";
+const WERSJA="1.3";
 //PARSER-START
 const KLUCZE=["CEL","ZGADNIJ","ODP","SKOJ","OBRAZKI","LITERY","OBRAZ","BANK","ZDANIE","SPRAWDŹ","PROSTO","PĘKA","JUTRO","PEWNOŚĆ","FISZKA","OBSZAR","SYTUACJA","KTO","MÓWI","KONIEC","PROMPT","LEKCJA","OPIS","PYTANIE","WYJAŚNIENIE","UWAGA","PRAWO"];
 const OBSZARY={klienci:"Klienci i sprzedaż",przelozeni:"Przełożeni i manipulacja",emocje:"Emocje",dlasiebie:"Dla siebie",moje:"Moje lekcje"};
 function parsuj(txt,moje){
-  const W={lekcje:[],scenki:[],przypadki:[],zrodla:[],plan:[],bledy:[]};let b=null;
+  const W={lekcje:[],scenki:[],przypadki:[],zrodla:[],plan:[],rzedy:[],bledy:[]};let b=null;
   const wynik=[];
   for(const surowa of String(txt).replace(/\r/g,"").split("\n")){
     const l=surowa.trim();
@@ -2371,6 +2392,7 @@ function parsuj(txt,moje){
     b.w.push(l)}
   const rozbij=l=>{const m=l.match(/^([A-ZĄĆĘŁŃÓŚŹŻ]+):\s*(.*)$/);return m&&KLUCZE.includes(m[1])?[m[1],m[2]]:[null,l]};
   for(const b of wynik){
+    if(b.id==="RZĘDY"){for(const l of b.w){const c=l.split("|").map(x=>x.trim());W.rzedy.push({o:c[0],t:c[1]||"",i:(c[2]||"").split(/[\s,]+/).filter(Boolean)})}continue}
     if(b.id==="PLAN"){W.plan=b.w.join(" ").split(/[\s,]+/).filter(Boolean);continue}
     if(b.id==="ŹRÓDŁA"){for(const l of b.w){const c=l.split("|").map(x=>x.trim());if(c.length>2)W.zrodla.push({n:c[0],t:c[1],u:c[2]})}continue}
     const id=moje?"M-"+b.id:b.id;
@@ -2463,7 +2485,10 @@ const pusto=(...t)=>el("div",{cl:"k"},t.map(x=>x.nodeType?x:el("p",{},x)));
 /* ---------- Dziś ---------- */
 function budynek(){const n=nastepna();
   return el("div",{cl:"blok"},el("h2",{},"Zapalone okna: "+L.filter(l=>S.les[l.id]).length+" z "+L.length),
-    Object.keys(OBSZARY).map(o=>{const x=L.filter(l=>l.obszar===o);return x.length?el("div",{cl:"pietro"},el("b",{style:"color:var(--o-"+o+")"},OBSZARY[o]),el("div",{cl:"okna"},x.map(l=>el("a",{cl:"okno"+(S.les[l.id]?" on":"")+(n===l?" nast":""),href:"#/l/"+l.id,"aria-label":l.tytul+(S.les[l.id]?", zapalone":""),title:l.tytul},el("i"))))):null}))}
+    Object.keys(OBSZARY).map(o=>{const x=L.filter(l=>l.obszar===o);return x.length?el("div",{cl:"pietro"},el("b",{style:"color:var(--o-"+o+")"},OBSZARY[o]),rzedy(o,x).map(r=>el("div",{cl:"rzad"},r.t?el("span",{cl:"rt"},r.t):null,el("div",{cl:"okna"},r.x.map(l=>el("a",{cl:"okno"+(S.les[l.id]?" on":"")+(n===l?" nast":""),href:"#/l/"+l.id,"aria-label":l.tytul+(S.les[l.id]?", zapalone":""),title:l.tytul},el("i")))),r.x.includes(n)?el("a",{cl:"ntyt",href:"#/l/"+n.id},el("b",{},"Następna: "),n.tytul):null))):null}))}
+/* Rzędy okien według tematu. Lekcja bez rzędu trafia do „Inne”. */
+function rzedy(o,x){const u=new Set(),w=D.rzedy.filter(r=>r.o===o).map(r=>({t:r.t,x:r.i.map(i=>LM.get(i)).filter(l=>l&&l.obszar===o&&!u.has(l)&&u.add(l))})).filter(r=>r.x.length);
+  const re=x.filter(l=>!u.has(l));if(re.length)w.push({t:w.length?"Inne":"",x:re});return w}
 function vDzis(){
   const zal=zalegle().length,n=nastepna(),otw=S.zad.filter(z=>!z.ok&&LM.has(z.l)).slice(-1)[0],zrob=Object.keys(S.les).length;
   const wsz=L.flatMap(l=>l.zdania),zd=wsz.length?wsz[Math.floor(Date.parse(dz()+"T12:00:00Z")/864e5)%wsz.length]:null;
